@@ -118,7 +118,6 @@ if (player.board[i] !== null) {
 function drawCard(card, x, y, w, h) {
   fill(65, 62, 54);
   rect(x, y, w, h, 6);
-
   fill(240);
   textAlign(CENTER);
   textSize(12);

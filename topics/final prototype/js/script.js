@@ -6,6 +6,8 @@ let player2;
 let activePlayer = 1;
 let selectedCard = -1;
 let selectedAttacker = -1;
+let gameOver = false;
+let winner = "";
 let placedThisTurn = false;
 
 function createRandomHand() {
@@ -91,6 +93,22 @@ function draw() {
   } else {
     text("Select a card to place, or select one of your creatures to attack.", 450, 680);
   }
+
+  if (gameOver) {
+
+    fill(0, 0, 0, 220);
+    noStroke();
+    rect(0, 0, 900, 700);
+
+    fill(230, 190, 120);
+    textAlign(CENTER);
+    textSize(42);
+    text("GAME OVER", 450, 280);
+
+    fill(255);
+    textSize(25);
+    text(winner, 450, 340);
+  }
 }
 
 function drawPlayer(player, playerNumber) {
@@ -170,6 +188,9 @@ function drawCard(card, x, y, w, h) {
 }
 
 function mousePressed() {
+  if (gameOver) {
+    return;
+  }
   let player = activePlayer === 1 ? player1 : player2;
   let opponent = activePlayer === 1 ? player2 : player1;
 
@@ -227,6 +248,8 @@ function mousePressed() {
           selectedCard = -1;
           placedThisTurn = true;
 
+          checkGameOver();
+
           return;
         }
       }
@@ -277,7 +300,51 @@ function mousePressed() {
         }
 
         selectedAttacker = -1;
+
+        checkGameOver();
+
         return;
+      }
+    }
+  }
+
+  function checkGameOver() {
+
+    let player1HasCreatures = false;
+    let player2HasCreatures = false;
+
+    for (let i = 0; i < 3; i++) {
+
+      if (player1.board[i] !== null) {
+        player1HasCreatures = true;
+      }
+
+      if (player2.board[i] !== null) {
+        player2HasCreatures = true;
+      }
+    }
+
+    // Both players must have used all their cards
+    let noCardsLeft =
+      player1.hand.length === 0 &&
+      player2.hand.length === 0;
+
+    // One player must have lost all their creatures
+    let playerLost =
+      !player1HasCreatures || !player2HasCreatures;
+
+    if (noCardsLeft && playerLost) {
+
+      gameOver = true;
+
+      if (!player1HasCreatures && !player2HasCreatures) {
+        winner = "IT'S A TIE!";
+      }
+      else if (!player1HasCreatures) {
+        winner = "PLAYER 2 WINS!";
+      }
+      else {
+        winner = "PLAYER 1 WINS!";
       }
     }
   }

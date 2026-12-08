@@ -1,115 +1,153 @@
 
-let player1 = {
-  name: "PLAYER 1",
-  hand: [
-    { name: "ANIMA WOLF", attack: 3, health: 3 },
-    { name: "ANIMA MOOSE", attack: 2, health: 7 },
-    { name: "ANIMA SHARK", attack: 5, health: 4 }
-  ],
-  board: [null, null, null],
-  dagger: true
-};
 
-let player2 = {
-  name: "PLAYER 2",
-  hand: [
-    { name: "THE FORSAKEN", attack: 3, health: 3 },
-    { name: "REMNANT", attack: 2, health: 7 },
-    { name: "THE KRAKEN", attack: 5, health: 6 }
-  ],
-  board: [null, null, null],
-  dagger: true
-};
+let player1;
+let player2;
 
 let activePlayer = 1;
 let selectedCard = -1;
-let cardsinhand = 3;
-let placedThisTurn = false;
 let selectedAttacker = -1;
+let placedThisTurn = false;
+
+function createRandomHand() {
+  let possibleCards = [
+    { name: "ANIMA WOLF", attack: 2, health: 6 },
+    { name: "THE FORSAKEN", attack: 3, health: 5 }
+  ];
+
+  let hand = [];
+
+  for (let i = 0; i < 3; i++) {
+    let randomIndex = floor(random(possibleCards.length));
+    let card = possibleCards[randomIndex];
+
+    hand.push({
+      name: card.name,
+      attack: card.attack,
+      health: card.health,
+      maxHealth: card.health,
+      hasAttacked: false
+    });
+  }
+
+  return hand;
+}
 
 function setup() {
   createCanvas(900, 700);
   textFont("Georgia");
+
+  player1 = {
+    name: "PLAYER 1",
+    hand: createRandomHand(),
+    board: [null, null, null],
+    dagger: true
+  };
+
+  player2 = {
+    name: "PLAYER 2",
+    hand: createRandomHand(),
+    board: [null, null, null],
+    dagger: true
+  };
 }
 
 function draw() {
-  background("black");
+  background(15, 13, 12);
 
+  // Title
   fill(220);
+  noStroke();
   textAlign(CENTER);
   textSize(28);
   text("AFTER HOURS", 450, 35);
 
-  // Player 1 area
+  // Draw both players
   drawPlayer(player1, 1);
-
-  // Player 2 area
   drawPlayer(player2, 2);
 
   // Turn information
-  fill(255);
+  fill(230, 190, 120);
   textSize(18);
   text("CURRENT TURN: PLAYER " + activePlayer, 450, 350);
 
   // End turn button
   fill(100, 75, 55);
-  rect(700, 320, 150, 55);
+  stroke(180, 140, 90);
+  rect(700, 320, 150, 55, 8);
 
   fill(255);
+  noStroke();
   textSize(16);
   text("END TURN", 775, 353);
 
   // Instructions
-  textSize(13);
   fill(190);
-  text("Select a card from your hand, then click an empty space.", 450, 680);
+  textSize(13);
+
+  if (selectedAttacker !== -1) {
+    text("Click an enemy creature to attack it.", 450, 680);
+  } else if (selectedCard !== -1) {
+    text("Click an empty space to place your card.", 450, 680);
+  } else {
+    text("Select a card to place, or select one of your creatures to attack.", 450, 680);
+  }
 }
 
 function drawPlayer(player, playerNumber) {
   let isActive = activePlayer === playerNumber;
 
+  let boardY = playerNumber === 1 ? 190 : 400;
+  let handY = playerNumber === 1 ? 85 : 565;
+
   // Player name
   fill(isActive ? color(230, 190, 120) : color(180));
+  noStroke();
   textSize(18);
   textAlign(CENTER);
   text(player.name, 450, playerNumber === 1 ? 65 : 540);
 
-  // Draw the player's cards on the board
+  // Draw board spaces
   for (let i = 0; i < 3; i++) {
     let x = 100 + i * 190;
-    let y = playerNumber === 1 ? 190 : 400;
 
-    fill(45);
-    stroke(130);
-    rect(x, y, 150, 110, 8);
-if (player.board[i] !== null) {
-
-  if (isActive && selectedAttacker === i) {
-    stroke(255, 210, 100);
-    strokeWeight(3);
-  } else {
     stroke(130);
     strokeWeight(1);
+    fill(45);
+    rect(x, boardY, 150, 110, 8);
+
+    if (player.board[i] !== null) {
+
+      if (isActive && selectedAttacker === i) {
+        stroke(255, 210, 100);
+        strokeWeight(3);
+      } else {
+        stroke(130);
+        strokeWeight(1);
+      }
+
+      drawCard(player.board[i], x + 5, boardY + 5, 140, 100);
+
+    } else {
+      noStroke();
+      fill(130);
+      textSize(13);
+      text("EMPTY SPACE", x + 75, boardY + 60);
+    }
   }
 
-  drawCard(player.board[i], x + 5, y + 5, 140, 100);
-}
-  }
-
-  // Draw the player's hand
+  // Draw hand
   for (let i = 0; i < player.hand.length; i++) {
     let x = 100 + i * 130;
-    let y = playerNumber === 1 ? 85 : 565;
 
     if (isActive && selectedCard === i) {
-      stroke(100);
-      strokeWeight(1);
+      stroke(255, 210, 100);
+      strokeWeight(3);
     } else {
       stroke(100);
       strokeWeight(1);
     }
 
-    drawCard(player.hand[i], x, y, 110, 85);
+    drawCard(player.hand[i], x, handY, 110, 85);
   }
 
   noStroke();
@@ -118,8 +156,11 @@ if (player.board[i] !== null) {
 function drawCard(card, x, y, w, h) {
   fill(65, 62, 54);
   rect(x, y, w, h, 6);
+
   fill(240);
+  noStroke();
   textAlign(CENTER);
+
   textSize(12);
   text(card.name, x + w / 2, y + 22);
 
@@ -128,15 +169,13 @@ function drawCard(card, x, y, w, h) {
   text("HP: " + card.health, x + w / 2, y + 68);
 }
 
-
 function mousePressed() {
-
   let player = activePlayer === 1 ? player1 : player2;
   let opponent = activePlayer === 1 ? player2 : player1;
 
-  // END TURN BUTTON
+  // END TURN
   if (mouseX > 700 && mouseX < 850 &&
-      mouseY > 320 && mouseY < 375) {
+    mouseY > 320 && mouseY < 375) {
 
     activePlayer = activePlayer === 1 ? 2 : 1;
 
@@ -144,7 +183,7 @@ function mousePressed() {
     selectedAttacker = -1;
     placedThisTurn = false;
 
-    // Reset attacks for the next player's creatures
+    // Reset attacks for the new active player
     let nextPlayer = activePlayer === 1 ? player1 : player2;
 
     for (let i = 0; i < 3; i++) {
@@ -158,43 +197,35 @@ function mousePressed() {
 
   // SELECT A CARD FROM YOUR HAND
   if (!placedThisTurn) {
-
     let handY = activePlayer === 1 ? 85 : 565;
 
     if (mouseY > handY && mouseY < handY + 85) {
-
       let cardIndex = floor((mouseX - 100) / 130);
 
       if (cardIndex >= 0 && cardIndex < player.hand.length) {
         selectedCard = cardIndex;
+        selectedAttacker = -1;
         return;
       }
     }
-  
   }
 
   // PLACE A CARD ON YOUR BOARD
   if (selectedCard !== -1 && !placedThisTurn) {
-
     let boardY = activePlayer === 1 ? 190 : 400;
 
     if (mouseY > boardY && mouseY < boardY + 110) {
-
       let slot = floor((mouseX - 100) / 190);
 
       if (slot >= 0 && slot < 3) {
-
         if (player.board[slot] === null) {
 
           player.board[slot] = player.hand[selectedCard];
-
-          player.board[slot].hasAttacked = false;
 
           player.hand.splice(selectedCard, 1);
 
           selectedCard = -1;
           placedThisTurn = true;
-          cardsinhand = -1;
 
           return;
         }
@@ -202,53 +233,47 @@ function mousePressed() {
     }
   }
 
-  // SELECT YOUR CREATURE TO ATTACK
+  // SELECT YOUR OWN CREATURE TO ATTACK
   let ownBoardY = activePlayer === 1 ? 190 : 400;
 
   if (mouseY > ownBoardY && mouseY < ownBoardY + 110) {
-
     let slot = floor((mouseX - 100) / 190);
 
     if (slot >= 0 && slot < 3) {
+      let creature = player.board[slot];
 
-      if (player.board[slot] !== null &&
-          !player.board[slot].hasAttacked) {
-
+      if (creature !== null && !creature.hasAttacked) {
         selectedAttacker = slot;
+        selectedCard = -1;
         return;
       }
     }
   }
 
-
-
-
   // ATTACK AN ENEMY CREATURE
   let enemyBoardY = activePlayer === 1 ? 400 : 190;
 
   if (selectedAttacker !== -1 &&
-      mouseY > enemyBoardY &&
-      mouseY < enemyBoardY + 110) {
+    mouseY > enemyBoardY &&
+    mouseY < enemyBoardY + 110) {
 
     let targetSlot = floor((mouseX - 100) / 190);
 
     if (targetSlot >= 0 && targetSlot < 3) {
+      let attacker = player.board[selectedAttacker];
+      let target = opponent.board[targetSlot];
 
-      if (opponent.board[targetSlot] !== null) {
-
-        let attacker = player.board[selectedAttacker];
-        let target = opponent.board[targetSlot];
+      if (attacker !== null && target !== null) {
 
         // Deal damage
         target.health -= attacker.attack;
 
-        // Attacker has used its attack
+        // Mark attacker as used
         attacker.hasAttacked = true;
 
         // Remove defeated creature
         if (target.health <= 0) {
           opponent.board[targetSlot] = null;
-          
         }
 
         selectedAttacker = -1;
@@ -257,4 +282,3 @@ function mousePressed() {
     }
   }
 }
-

@@ -126,7 +126,9 @@ function mousePressed() {
     const d = dist(mouseX, mouseY, sun.x, sun.y)
     const overlap = (d < sun.size / 2)
     if (overlap) {
-        if (night === false) {
+        if (night ===
+
+            false) {
             sun.r = 246;
             sun.g = 241;
             sun.b = 213;

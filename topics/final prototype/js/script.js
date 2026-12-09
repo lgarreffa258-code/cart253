@@ -1,5 +1,4 @@
 
-
 let player1;
 let player2;
 
@@ -12,13 +11,35 @@ let placedThisTurn = false;
 
 // MUSIC
 let music;
+console.log("SCRIPT FILE LOADED");
+
+function setup() {
+  console.log("SETUP RUNNING");
+  createCanvas(900, 700);
+}
 let amp;
 let musicStarted = false;
 
 function preload() {
-  music = loadSound("cart253/topics/finalprototypeassets/sounds/inscryption.mp3");
-}
+  console.log("PRELOAD STARTED");
 
+  if (typeof loadSound === "undefined") {
+    console.log("ERROR: LOADSOUND DOES NOT EXIST");
+    return;
+  }
+
+  music = loadSound(
+    "assets/sounds/inscryption.mp3",
+    function () {
+      console.log("MUSIC LOADED SUCCESSFULLY");
+    },
+    function (error) {
+      console.log("MUSIC FAILED:", error);
+    }
+  );
+
+  console.log("MUSIC OBJECT CREATED:", music);
+}
 function createRandomHand() {
   let possibleCards = [
     { name: "ANIMA WOLF", attack: 2, health: 6 },
@@ -47,11 +68,11 @@ function setup() {
   createCanvas(900, 700);
   textFont("Georgia");
 
-  // MUSIC ANALYSER
   amp = new p5.Amplitude();
 
   if (music && music.isLoaded()) {
     amp.setInput(music);
+    music.setVolume(0.5);
   }
 
   // PLAYER 1
@@ -214,17 +235,12 @@ function drawCard(card, x, y, w, h) {
 
 function mousePressed() {
 
-  // START MUSIC ON FIRST CLICK
-  if (!musicStarted) {
-    userStartAudio();
-
-    if (music && music.isLoaded()) {
+  if (!musicStarted && music && music.isLoaded()) {
+    userStartAudio().then(() => {
       music.loop();
       musicStarted = true;
-      amp.setInput(music);
-    } else {
-      console.log("Music has not loaded. Check the file path.");
-    }
+      console.log("MUSIC STARTED");
+    });
   }
 
   if (gameOver) {
@@ -418,5 +434,25 @@ function drawMusicBackground() {
 
       rect(x, y, pixelSize, pixelSize);
     }
+  }
+}
+
+function keyPressed() {
+  console.log("MUSIC OBJECT:", music);
+
+  if (!music) {
+    console.log("MUSIC IS UNDEFINED");
+    return;
+  }
+
+  console.log("IS LOADED:", music.isLoaded());
+
+  userStartAudio();
+
+  if (music.isLoaded()) {
+    music.setVolume(1);
+    music.loop();
+    musicStarted = true;
+    console.log("STARTING MUSIC");
   }
 }

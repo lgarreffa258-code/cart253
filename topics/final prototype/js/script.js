@@ -10,6 +10,15 @@ let gameOver = false;
 let winner = "";
 let placedThisTurn = false;
 
+// MUSIC
+let music;
+let amp;
+let musicStarted = false;
+
+function preload() {
+  music = loadSound("cart253/topics/finalprototypeassets/sounds/inscryption.mp3");
+}
+
 function createRandomHand() {
   let possibleCards = [
     { name: "ANIMA WOLF", attack: 2, health: 6 },
@@ -38,6 +47,14 @@ function setup() {
   createCanvas(900, 700);
   textFont("Georgia");
 
+  // MUSIC ANALYSER
+  amp = new p5.Amplitude();
+
+  if (music && music.isLoaded()) {
+    amp.setInput(music);
+  }
+
+  // PLAYER 1
   player1 = {
     name: "PLAYER 1",
     hand: createRandomHand(),
@@ -45,6 +62,7 @@ function setup() {
     dagger: true
   };
 
+  // PLAYER 2
   player2 = {
     name: "PLAYER 2",
     hand: createRandomHand(),
@@ -54,25 +72,27 @@ function setup() {
 }
 
 function draw() {
-  background(15, 13, 12);
+  background(20, 14, 9);
 
-  // Title
+  drawMusicBackground();
+
+  // TITLE
   fill(220);
   noStroke();
   textAlign(CENTER);
   textSize(28);
   text("AFTER HOURS", 450, 35);
 
-  // Draw both players
+  // DRAW PLAYERS
   drawPlayer(player1, 1);
   drawPlayer(player2, 2);
 
-  // Turn information
+  // TURN INFORMATION
   fill(230, 190, 120);
   textSize(18);
   text("CURRENT TURN: PLAYER " + activePlayer, 450, 350);
 
-  // End turn button
+  // END TURN BUTTON
   fill(100, 75, 55);
   stroke(180, 140, 90);
   rect(700, 320, 150, 55, 8);
@@ -82,7 +102,12 @@ function draw() {
   textSize(16);
   text("END TURN", 775, 353);
 
-  // Instructions
+  // MUSIC INFORMATION
+  fill(230, 190, 120);
+  textSize(13);
+  text("INSCRYPTION MUSIC", 775, 405);
+
+  // INSTRUCTIONS
   fill(190);
   textSize(13);
 
@@ -94,8 +119,8 @@ function draw() {
     text("Select a card to place, or select one of your creatures to attack.", 450, 680);
   }
 
+  // GAME OVER SCREEN
   if (gameOver) {
-
     fill(0, 0, 0, 220);
     noStroke();
     rect(0, 0, 900, 700);
@@ -117,14 +142,14 @@ function drawPlayer(player, playerNumber) {
   let boardY = playerNumber === 1 ? 190 : 400;
   let handY = playerNumber === 1 ? 85 : 565;
 
-  // Player name
+  // PLAYER NAME
   fill(isActive ? color(230, 190, 120) : color(180));
   noStroke();
   textSize(18);
   textAlign(CENTER);
   text(player.name, 450, playerNumber === 1 ? 65 : 540);
 
-  // Draw board spaces
+  // BOARD SPACES
   for (let i = 0; i < 3; i++) {
     let x = 100 + i * 190;
 
@@ -153,7 +178,7 @@ function drawPlayer(player, playerNumber) {
     }
   }
 
-  // Draw hand
+  // HAND
   for (let i = 0; i < player.hand.length; i++) {
     let x = 100 + i * 130;
 
@@ -188,9 +213,24 @@ function drawCard(card, x, y, w, h) {
 }
 
 function mousePressed() {
+
+  // START MUSIC ON FIRST CLICK
+  if (!musicStarted) {
+    userStartAudio();
+
+    if (music && music.isLoaded()) {
+      music.loop();
+      musicStarted = true;
+      amp.setInput(music);
+    } else {
+      console.log("Music has not loaded. Check the file path.");
+    }
+  }
+
   if (gameOver) {
     return;
   }
+
   let player = activePlayer === 1 ? player1 : player2;
   let opponent = activePlayer === 1 ? player2 : player1;
 
@@ -204,7 +244,6 @@ function mousePressed() {
     selectedAttacker = -1;
     placedThisTurn = false;
 
-    // Reset attacks for the new active player
     let nextPlayer = activePlayer === 1 ? player1 : player2;
 
     for (let i = 0; i < 3; i++) {
@@ -216,7 +255,7 @@ function mousePressed() {
     return;
   }
 
-  // SELECT A CARD FROM YOUR HAND
+  // SELECT CARD FROM HAND
   if (!placedThisTurn) {
     let handY = activePlayer === 1 ? 85 : 565;
 
@@ -231,7 +270,7 @@ function mousePressed() {
     }
   }
 
-  // PLACE A CARD ON YOUR BOARD
+  // PLACE CARD ON BOARD
   if (selectedCard !== -1 && !placedThisTurn) {
     let boardY = activePlayer === 1 ? 190 : 400;
 
@@ -249,14 +288,13 @@ function mousePressed() {
           placedThisTurn = true;
 
           checkGameOver();
-
           return;
         }
       }
     }
   }
 
-  // SELECT YOUR OWN CREATURE TO ATTACK
+  // SELECT OWN CREATURE
   let ownBoardY = activePlayer === 1 ? 190 : 400;
 
   if (mouseY > ownBoardY && mouseY < ownBoardY + 110) {
@@ -273,7 +311,7 @@ function mousePressed() {
     }
   }
 
-  // ATTACK AN ENEMY CREATURE
+  // ATTACK ENEMY CREATURE
   let enemyBoardY = activePlayer === 1 ? 400 : 190;
 
   if (selectedAttacker !== -1 &&
@@ -288,13 +326,9 @@ function mousePressed() {
 
       if (attacker !== null && target !== null) {
 
-        // Deal damage
         target.health -= attacker.attack;
-
-        // Mark attacker as used
         attacker.hasAttacked = true;
 
-        // Remove defeated creature
         if (target.health <= 0) {
           opponent.board[targetSlot] = null;
         }
@@ -302,50 +336,87 @@ function mousePressed() {
         selectedAttacker = -1;
 
         checkGameOver();
-
         return;
       }
     }
   }
+}
 
-  function checkGameOver() {
+// CHECK GAME OVER
+function checkGameOver() {
+  let player1HasCreatures = false;
+  let player2HasCreatures = false;
 
-    let player1HasCreatures = false;
-    let player2HasCreatures = false;
-
-    for (let i = 0; i < 3; i++) {
-
-      if (player1.board[i] !== null) {
-        player1HasCreatures = true;
-      }
-
-      if (player2.board[i] !== null) {
-        player2HasCreatures = true;
-      }
+  for (let i = 0; i < 3; i++) {
+    if (player1.board[i] !== null) {
+      player1HasCreatures = true;
     }
 
-    // Both players must have used all their cards
-    let noCardsLeft =
-      player1.hand.length === 0 &&
-      player2.hand.length === 0;
+    if (player2.board[i] !== null) {
+      player2HasCreatures = true;
+    }
+  }
 
-    // One player must have lost all their creatures
-    let playerLost =
-      !player1HasCreatures || !player2HasCreatures;
+  let noCardsLeft =
+    player1.hand.length === 0 &&
+    player2.hand.length === 0;
 
-    if (noCardsLeft && playerLost) {
+  let playerLost =
+    !player1HasCreatures || !player2HasCreatures;
 
-      gameOver = true;
+  if (noCardsLeft && playerLost) {
+    gameOver = true;
 
-      if (!player1HasCreatures && !player2HasCreatures) {
-        winner = "IT'S A TIE!";
-      }
-      else if (!player1HasCreatures) {
-        winner = "PLAYER 2 WINS!";
-      }
-      else {
-        winner = "PLAYER 1 WINS!";
-      }
+    if (!player1HasCreatures && !player2HasCreatures) {
+      winner = "IT'S A TIE!";
+    } else if (!player1HasCreatures) {
+      winner = "PLAYER 2 WINS!";
+    } else {
+      winner = "PLAYER 1 WINS!";
+    }
+  }
+}
+
+// BROWN PIXELATED MUSIC BACKGROUND
+function drawMusicBackground() {
+
+  let volume = 0;
+
+  if (amp) {
+    volume = amp.getLevel();
+  }
+
+  let reaction = map(volume, 0, 0.15, 0, 100);
+  reaction = constrain(reaction, 0, 100);
+
+  let pixelSize = 12;
+
+  noStroke();
+
+  for (let x = 0; x < width; x += pixelSize) {
+    for (let y = 0; y < height; y += pixelSize) {
+
+      let n = noise(
+        x * 0.015,
+        y * 0.015,
+        frameCount * 0.008
+      );
+
+      let movement = sin(
+        frameCount * 0.025 + n * 10
+      ) * reaction;
+
+      let brightness = map(n, 0, 1, 20, 65);
+      brightness += movement;
+      brightness = constrain(brightness, 5, 130);
+
+      fill(
+        brightness + 35,
+        brightness * 0.7,
+        brightness * 0.4
+      );
+
+      rect(x, y, pixelSize, pixelSize);
     }
   }
 }
